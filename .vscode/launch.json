@@ -1,0 +1,19 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Algorithm System",
+            "request": "launch",
+            "mainClass": "algosystem.app.Main",
+            "console": "integratedTerminal"
+        },
+        {
+            "type": "java",
+            "name": "Run tests",
+            "request": "launch",
+            "mainClass": "algosystem.test.SelfTest",
+            "console": "integratedTerminal"
+        }
+    ]
+}
