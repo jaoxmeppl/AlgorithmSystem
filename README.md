@@ -3,12 +3,25 @@
 Interactive Java console program that visualizes searching algorithms and AVL trees in ASCII.
 Requires a Java JDK 17 or newer, no libraries.
 
-| | Start | Tests |
-|---|---|---|
-| Windows | double-click `run.bat` | `run.bat test` |
-| Linux / macOS | `sh run.sh` | `sh run.sh test` |
+## Start
 
-In an IDE: open the folder, mark `src` as the source folder, run `algosystem.app.Main`.
+```
+git clone https://github.com/jaoxmeppl/AlgorithmSystem.git
+cd AlgorithmSystem
+javac -encoding UTF-8 -d out -sourcepath src src/algosystem/app/Main.java
+java -cp out algosystem.app.Main
+```
+
+These commands work on Windows, Linux and macOS. On Linux and macOS, `sh run.sh` does the same.
+
+**VS Code:** install the "Extension Pack for Java", open the folder and press F5.
+
+## Tests
+
+```
+javac -encoding UTF-8 -d out -sourcepath src src/algosystem/test/SelfTest.java
+java -cp out algosystem.test.SelfTest
+```
 
 ## Architecture
 
