@@ -1,46 +1,42 @@
 package algosystem.search;
 
+import algosystem.core.AlgorithmInfo;
+
+/** Doubles an index until it passes the target, then searches the last range with binary search. */
 public final class ExponentialSearch implements SearchAlgorithm {
 
-    @Override public String name() { return "Exponential Search"; }
-    @Override public String bestCase() { return "O(1)"; }
-    @Override public String averageCase() { return "O(log i)"; }
-    @Override public String worstCase() { return "O(log n)"; }
-    @Override public boolean requiresSortedArray() { return true; }
+    private static final int[] CODE_LINES = {3, 3, 3, 3};
 
     @Override
-    public String explanation() {
-        return """
-                Checks the indexes 1, 2, 4, 8, ... until the value there is not smaller than the target,
-                then runs a binary search in the last range.
-                + Great if the target is near the beginning (i = position of the target).
-                - The array must be sorted.""";
+    public AlgorithmInfo info() {
+        return new AlgorithmInfo("exponential", "search", "O(1)", "O(log i)", "O(log n)", "O(1)", true, 4);
     }
 
     @Override
     public int search(int[] array, int target, SearchTrace trace) {
-        int n = array.length;
-        if (n == 0) {
-            return -1;
+        int last = array.length - 1;
+        if (last < 0) {
+            return trace.notFound(0);
         }
-        trace.nextIteration();
         if (trace.equal(array[0], target)) {
-            trace.step(0, n - 1, 0, "a[0] = %d matches the target -> FOUND", array[0]);
-            return 0;
+            return trace.found(0, last, 0, 0);
         }
-        trace.step(0, n - 1, 0, "a[0] = %d is not %d -> start doubling the index", array[0], target);
-
-        int bound = 1;
-        while (bound < n) {
-            trace.nextIteration();
-            if (!trace.less(array[bound], target)) {
-                trace.step(bound / 2, bound, bound, "a[%d] = %d >= %d -> binary search in [%d..%d]",
-                        bound, array[bound], target, bound / 2, bound);
-                break;
+        if (trace.isRecording()) {
+            trace.step(0, last, 0, "current", 0, "search.exponential.first", array[0], target);
+        }
+        long bound = 1; // long, because doubling could overflow for huge arrays
+        while (bound <= last && trace.less(array[(int) bound], target)) {
+            if (trace.isRecording()) {
+                trace.step((int) bound, last, (int) bound, "current", 2, "search.exponential.double",
+                        bound, array[(int) bound], target);
             }
-            trace.step(bound, n - 1, bound, "a[%d] = %d < %d -> double the index", bound, array[bound], target);
             bound *= 2;
         }
-        return BinarySearch.searchRange(array, target, bound / 2, Math.min(bound, n - 1), trace);
+        int low = (int) (bound / 2);
+        int high = (int) Math.min(bound, last);
+        if (trace.isRecording()) {
+            trace.step(low, high, bound <= last ? high : -1, "current", 3, "search.exponential.range", low, high);
+        }
+        return BinarySearch.searchRange(array, target, low, high, trace, CODE_LINES);
     }
 }

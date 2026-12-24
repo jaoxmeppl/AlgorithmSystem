@@ -1,20 +1,13 @@
 package algosystem.search;
 
+import algosystem.core.AlgorithmInfo;
+
+/** Estimates the position from the value, like opening a phone book near the right letter. */
 public final class InterpolationSearch implements SearchAlgorithm {
 
-    @Override public String name() { return "Interpolation Search"; }
-    @Override public String bestCase() { return "O(1)"; }
-    @Override public String averageCase() { return "O(log log n)*"; }
-    @Override public String worstCase() { return "O(n)"; }
-    @Override public boolean requiresSortedArray() { return true; }
-
     @Override
-    public String explanation() {
-        return """
-                Estimates the position from the value, like opening a phone book near the right letter:
-                  pos = low + (target - a[low]) * (high - low) / (a[high] - a[low])
-                + Extremely fast on evenly distributed values (* average holds only for those).
-                - Degrades to O(n) on very uneven values; the array must be sorted.""";
+    public AlgorithmInfo info() {
+        return new AlgorithmInfo("interpolation", "search", "O(1)", "O(log log n)", "O(n)", "O(1)", true, 5);
     }
 
     @Override
@@ -22,28 +15,36 @@ public final class InterpolationSearch implements SearchAlgorithm {
         int low = 0;
         int high = array.length - 1;
         while (low <= high) {
-            trace.nextIteration();
             if (trace.less(target, array[low]) || trace.less(array[high], target)) {
-                trace.step(low, high, -1, "%d lies outside the values %d..%d -> stop",
+                if (trace.isRecording()) {
+                    trace.step(low, high, -1, "current", 0, "search.interpolation.outside",
+                            target, array[low], array[high]);
+                }
+                return trace.notFound(4);
+            }
+            if (trace.isRecording()) {
+                trace.step(low, high, -1, "current", 0, "search.interpolation.inside",
                         target, array[low], array[high]);
-                return -1;
             }
-            int pos = estimate(array, target, low, high);
-            if (trace.equal(array[pos], target)) {
-                trace.step(low, high, pos, "estimated a[%d] = %d matches the target -> FOUND", pos, array[pos]);
-                return pos;
+            int position = estimate(array, target, low, high);
+            if (trace.equal(array[position], target)) {
+                return trace.found(low, high, position, 2);
             }
-            if (trace.less(array[pos], target)) {
-                trace.step(low, high, pos, "estimated a[%d] = %d < %d -> continue to the right",
-                        pos, array[pos], target);
-                low = pos + 1;
+            if (trace.less(array[position], target)) {
+                if (trace.isRecording()) {
+                    trace.step(low, high, position, "current", 3, "search.interpolation.less",
+                            target, position, array[position]);
+                }
+                low = position + 1;
             } else {
-                trace.step(low, high, pos, "estimated a[%d] = %d > %d -> continue to the left",
-                        pos, array[pos], target);
-                high = pos - 1;
+                if (trace.isRecording()) {
+                    trace.step(low, high, position, "current", 3, "search.interpolation.greater",
+                            target, position, array[position]);
+                }
+                high = position - 1;
             }
         }
-        return -1;
+        return trace.notFound(4);
     }
 
     private static int estimate(int[] array, int target, int low, int high) {
@@ -51,7 +52,7 @@ public final class InterpolationSearch implements SearchAlgorithm {
         if (valueRange == 0) {
             return low; // all values equal: avoid division by zero
         }
-        long offset = ((long) target - array[low]) * (high - low) / valueRange;
-        return low + (int) offset;
+        // Cannot overflow: both factors are below 2^32 and 2^31.
+        return low + (int) (((long) target - array[low]) * (high - low) / valueRange);
     }
 }

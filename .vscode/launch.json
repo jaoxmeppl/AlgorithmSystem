@@ -3,7 +3,7 @@
     "configurations": [
         {
             "type": "java",
-            "name": "Algorithm System",
+            "name": "Algorithm Lab",
             "request": "launch",
             "mainClass": "algosystem.app.Main",
             "console": "integratedTerminal"
@@ -12,7 +12,8 @@
             "type": "java",
             "name": "Run tests",
             "request": "launch",
-            "mainClass": "algosystem.test.SelfTest",
+            "mainClass": "algosystem.app.Main",
+            "args": "--test",
             "console": "integratedTerminal"
         }
     ]

@@ -1,2 +1,9 @@
 out/
+target/
 *.class
+*.log
+.env
+.idea/
+.DS_Store
+Thumbs.db
+algorithm-lab-*

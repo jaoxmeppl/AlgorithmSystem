@@ -1,62 +1,51 @@
 package algosystem.search;
 
+import algosystem.core.AlgorithmInfo;
+
+/** Skips whole blocks and scans only the block that can contain the target. */
 public final class JumpSearch implements SearchAlgorithm {
 
-    @Override public String name() { return "Jump Search"; }
-    @Override public String bestCase() { return "O(1)"; }
-    @Override public String averageCase() { return "O(sqrt n)"; }
-    @Override public String worstCase() { return "O(sqrt n)"; }
-    @Override public boolean requiresSortedArray() { return true; }
-
     @Override
-    public String explanation() {
-        return """
-                Jumps ahead in blocks of size sqrt(n) by checking only the last element of each block.
-                Once a block could contain the target, it is scanned linearly.
-                + Fewer checks than linear search, only one short backward move.
-                - Needs a sorted array and is slower than binary search.""";
+    public AlgorithmInfo info() {
+        return new AlgorithmInfo("jump", "search", "O(1)", "O(sqrt n)", "O(sqrt n)", "O(1)", true, 5);
     }
 
     @Override
     public int search(int[] array, int target, SearchTrace trace) {
-        int n = array.length;
-        if (n == 0) {
-            return -1;
-        }
-        int blockSize = Math.max(1, (int) Math.sqrt(n));
+        int length = array.length;
+        int block = Math.max(1, (int) Math.sqrt(length));
         int start = 0;
-        int end = Math.min(blockSize, n) - 1;
-
-        // Phase 1: skip blocks whose last element is still too small.
-        while (true) {
-            trace.nextIteration();
+        while (start < length) {
+            int end = Math.min(length - start, block) + start - 1;
             if (!trace.less(array[end], target)) {
-                trace.step(start, end, end, "block end a[%d] = %d >= %d -> scan block [%d..%d]",
-                        end, array[end], target, start, end);
-                break;
+                if (trace.isRecording()) {
+                    trace.step(start, length - 1, end, "current", 1, "search.jump.fits", array[end], target);
+                }
+                return scan(array, target, start, end, trace);
             }
-            trace.step(start, n - 1, end, "block end a[%d] = %d < %d -> jump over block [%d..%d]",
-                    end, array[end], target, start, end);
+            if (trace.isRecording()) {
+                trace.step(start, length - 1, end, "current", 1, "search.jump.skip", array[end], target);
+            }
             start = end + 1;
-            if (start >= n) {
-                return -1;
-            }
-            end = Math.min(start + blockSize, n) - 1;
         }
+        return trace.notFound(2);
+    }
 
-        // Phase 2: linear scan inside the block.
+    private static int scan(int[] array, int target, int start, int end, SearchTrace trace) {
         for (int i = start; i <= end; i++) {
-            trace.nextIteration();
             if (trace.equal(array[i], target)) {
-                trace.step(i, end, i, "a[%d] = %d matches the target -> FOUND", i, array[i]);
-                return i;
+                return trace.found(i, end, i, 3);
             }
             if (trace.less(target, array[i])) {
-                trace.step(i, end, i, "a[%d] = %d is already larger than %d -> stop", i, array[i], target);
-                return -1;
+                if (trace.isRecording()) {
+                    trace.step(i, end, i, "current", 4, "search.jump.tooLarge", array[i], target);
+                }
+                return trace.notFound(4);
             }
-            trace.step(i, end, i, "a[%d] = %d < %d -> next element in the block", i, array[i], target);
+            if (trace.isRecording()) {
+                trace.step(i, end, i, "current", 3, "search.jump.scan", array[i], target);
+            }
         }
-        return -1;
+        return trace.notFound(4);
     }
 }

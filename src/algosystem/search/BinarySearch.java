@@ -1,43 +1,43 @@
 package algosystem.search;
 
+import algosystem.core.AlgorithmInfo;
+
+/** Checks the middle and drops the half that cannot contain the target. */
 public final class BinarySearch implements SearchAlgorithm {
 
-    @Override public String name() { return "Binary Search"; }
-    @Override public String bestCase() { return "O(1)"; }
-    @Override public String averageCase() { return "O(log n)"; }
-    @Override public String worstCase() { return "O(log n)"; }
-    @Override public boolean requiresSortedArray() { return true; }
+    private static final int[] CODE_LINES = {3, 4, 5, 6};
 
     @Override
-    public String explanation() {
-        return """
-                Inspects the middle of the range and throws away the half that cannot contain the target.
-                + Very fast: 1,000,000 elements need at most 20 passes.
-                - The array must be sorted.""";
+    public AlgorithmInfo info() {
+        return new AlgorithmInfo("binary", "search", "O(1)", "O(log n)", "O(log n)", "O(1)", true, 7);
     }
 
     @Override
     public int search(int[] array, int target, SearchTrace trace) {
-        return searchRange(array, target, 0, array.length - 1, trace);
+        return searchRange(array, target, 0, array.length - 1, trace, CODE_LINES);
     }
 
-    /** Binary search inside [low..high]; also used by {@link ExponentialSearch}. */
-    static int searchRange(int[] array, int target, int low, int high, SearchTrace trace) {
+    /** Also used by {@link ExponentialSearch}; lines are the pseudocode lines for hit, less, greater and miss. */
+    static int searchRange(int[] array, int target, int from, int to, SearchTrace trace, int[] lines) {
+        int low = from;
+        int high = to;
         while (low <= high) {
-            trace.nextIteration();
             int mid = low + (high - low) / 2; // avoids the overflow of (low + high) / 2
             if (trace.equal(array[mid], target)) {
-                trace.step(low, high, mid, "middle a[%d] = %d matches the target -> FOUND", mid, array[mid]);
-                return mid;
+                return trace.found(low, high, mid, lines[0]);
             }
             if (trace.less(array[mid], target)) {
-                trace.step(low, high, mid, "middle a[%d] = %d < %d -> drop the left half", mid, array[mid], target);
+                if (trace.isRecording()) {
+                    trace.step(low, high, mid, "middle", lines[1], "search.binary.less", array[mid], target);
+                }
                 low = mid + 1;
             } else {
-                trace.step(low, high, mid, "middle a[%d] = %d > %d -> drop the right half", mid, array[mid], target);
+                if (trace.isRecording()) {
+                    trace.step(low, high, mid, "middle", lines[2], "search.binary.greater", array[mid], target);
+                }
                 high = mid - 1;
             }
         }
-        return -1;
+        return trace.notFound(lines[3]);
     }
 }
