@@ -2,7 +2,7 @@ import { get, post, ServerGone } from '../api.js';
 import { checkbox, createForm, field, InputError, numberInput, pageHead, section, select, setOptions, textInput }
   from '../controls.js';
 import { button, download, h } from '../dom.js';
-import { createGraphView } from '../draw/graph.js';
+import { createGraphView, freePlace } from '../draw/graph.js';
 import { createStage } from '../stage.js';
 import { t } from '../texts.js';
 
@@ -30,23 +30,23 @@ export function render(main, { meta, choice }) {
   const form = createForm({ algorithm, start, target });
   const warning = h('p', { class: 'note' }, t('ui.graph.dfsWarning'));
 
+  const ends = () => ({ start: start.input.value, target: target.input.value });
   const trace = (id, from = start.input.value, to = target.input.value) => post('/api/graph/trace',
     { graph, algorithm: id, start: from, ...(to ? { target: to } : {}) });
 
-  const run = button(t('ui.start'), () => form.run(async () => {
+  const run = button(t('ui.visualize'), () => form.run(async () => {
     const ids = [algorithm.input.value, second.input.value].filter(Boolean);
     const results = await Promise.all(ids.map((id) => trace(id)));
     if (main.contains(stage.element)) {
       const snapshot = structuredClone(graph); // later editing must not change a running demo
       stage.load(results.map((result) => ({
-        view: createGraphView(snapshot, result.algorithm), steps: result.steps, info: info(result.algorithm),
+        view: createGraphView(snapshot, result.algorithm, ends()), steps: result.steps, info: info(result.algorithm),
       })));
     }
   }), 'primary');
 
   function showAlgorithm() {
     warning.hidden = ![algorithm.input.value, second.input.value].includes('dfs');
-    run.textContent = t(second.input.value ? 'ui.compare' : 'ui.start');
   }
 
   // ---------------------------------------------------------------- editing
@@ -118,6 +118,7 @@ export function render(main, { meta, choice }) {
       throw new InputError('label', t('error.nodeCount', limits.graph_nodes));
     }
     const node = { label: readLabel(null), x: readPlace(x, 'x', limits.graph_width), y: readPlace(y, 'y', limits.graph_height) };
+    Object.assign(node, freePlace(graph.nodes, node)); // never on top of another node
     graph.nodes.push(node);
     selected = node.label;
     changed();
@@ -132,7 +133,7 @@ export function render(main, { meta, choice }) {
       edge.to = edge.to === node.label ? name : edge.to;
     });
     const chosen = [start, target].map((entry) => (entry.input.value === node.label ? name : entry.input.value));
-    Object.assign(node, place, { label: name });
+    Object.assign(node, freePlace(graph.nodes, node, place.x, place.y), { label: name });
     selected = name;
     changed(...chosen);
   });
@@ -179,6 +180,7 @@ export function render(main, { meta, choice }) {
     listEdges();
     listNeighbours();
     still = createGraphView(graph, algorithm.input.value, {
+      ...ends(),
       onMove(node) {
         x.input.value = node.x;
         y.input.value = node.y;
@@ -271,6 +273,7 @@ export function render(main, { meta, choice }) {
       graph = JSON.parse(await file.text());
       const first = graph?.nodes?.[0]?.label;
       await trace('bfs', typeof first === 'string' ? first : '', '');
+      graph.nodes.forEach((node) => Object.assign(node, freePlace(graph.nodes, node)));
       replaceGraph(graph, first, graph.nodes.at(-1).label);
     } catch (error) {
       graph = old;
@@ -284,6 +287,9 @@ export function render(main, { meta, choice }) {
   preset.input.addEventListener('change', loadPreset);
   nodeSelect.input.addEventListener('change', showNode);
   algorithm.input.addEventListener('change', showAlgorithm);
+  for (const entry of [start, target]) {
+    entry.input.addEventListener('change', () => changed());
+  }
   second.input.addEventListener('change', showAlgorithm);
   fileInput.addEventListener('change', importFile);
   showAlgorithm();

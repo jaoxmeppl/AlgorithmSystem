@@ -16,7 +16,8 @@ record GraphTask(GraphAlgorithm algorithm, Graph graph) implements BenchmarkTask
     }
 
     @Override
-    public long countOperations() {
+    public long countOperations(StopSignal stop) {
+        stop.check();
         GraphRun run = GraphRun.counting(graph, 0);
         algorithm.run(run);
         return run.edgesChecked();

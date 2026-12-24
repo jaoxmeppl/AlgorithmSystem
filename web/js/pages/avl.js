@@ -7,6 +7,7 @@ import { t } from '../texts.js';
 
 const ROTATIONS = { LL: '30, 20, 10', RR: '10, 20, 30', LR: '30, 10, 20', RL: '10, 30, 20' };
 const RANDOM_SIZE = 12;
+const EXAMPLE = [50, 30, 70, 20, 40];
 const EMPTY = { tree: [], inserted: [], lastStep: null, statistics: null, info: null };
 
 export function render(main, { meta }) {
@@ -17,7 +18,7 @@ export function render(main, { meta }) {
   let rotations = [];
   const view = createAvlView(t('ui.avl.label'));
 
-  const values = field({ label: t('ui.avl.values'), term: 'knoten', wide: true, input: textInput('50, 30, 70, 20, 40'),
+  const values = field({ label: t('ui.avl.values'), term: 'knoten', wide: true, input: textInput('25'),
     hint: t('ui.avl.valuesHint', limits.avl_nodes, limits.value_min, limits.value_max) });
   const form = createForm({ values });
   const beforeAfter = h('div', { class: 'panel' });
@@ -34,7 +35,7 @@ export function render(main, { meta }) {
     state = next;
   }
 
-  function run(operation, numbers, fresh = false) {
+  function run(operation, numbers, fresh = false, play = true) {
     return form.run(async () => {
       const list = numbers ?? readNumbers(values.input.value, 'values');
       const base = fresh ? EMPTY : state;
@@ -49,7 +50,7 @@ export function render(main, { meta }) {
         change(next);
       }
       ({ rotations } = result);
-      stage.load([{ view, steps: result.steps, info: next.info }]);
+      stage.load([{ view, steps: result.steps, info: next.info }], play);
       showStatistics(result.statistics);
     });
   }
@@ -120,5 +121,11 @@ export function render(main, { meta }) {
       }))),
     form.general), stage.element, beforeAfter, section(t('ui.avl.statistics'), statistics));
   showStill('');
+  // The page starts with a finished tree. Inserting the prefilled 25 then causes a rotation.
+  run('insert', EXAMPLE, true, false).then(() => {
+    history.length = 0;
+    undo.disabled = true;
+    stage.toEnd();
+  });
   return stage.dispose;
 }

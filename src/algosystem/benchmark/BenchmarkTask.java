@@ -11,7 +11,7 @@ interface BenchmarkTask {
     long run(StopSignal stop);
 
     /** Runs the same work once more and counts comparisons (graphs: inspected edges). */
-    long countOperations();
+    long countOperations(StopSignal stop);
 
     /** True if the data was sorted first because the algorithm needs it. Sorting is not measured. */
     default boolean sortedFirst() {

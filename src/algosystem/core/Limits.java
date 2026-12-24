@@ -6,12 +6,14 @@ import java.util.Map;
 /** All limits of the program in one place. The browser receives them through /api/meta. */
 public final class Limits {
 
+    public static final int ARRAY_SIZE_MIN = 2;
     public static final int ARRAY_SIZE = 32;
     public static final int VALUE_MIN = -999;
     public static final int VALUE_MAX = 999;
 
     public static final int BENCHMARK_SIZE_MIN = 10;
     public static final int BENCHMARK_SIZE_MAX = 200_000;
+    public static final int BENCHMARK_QUADRATIC_SORT_SIZE_MAX = 20_000;
     public static final int BENCHMARK_GRAPH_NODES_MAX = 20_000;
     public static final int BENCHMARK_SIZES = 6;
     public static final int BENCHMARK_REPETITIONS_MIN = 3;
@@ -40,11 +42,13 @@ public final class Limits {
 
     public static Map<String, Object> asMap() {
         Map<String, Object> limits = new LinkedHashMap<>();
+        limits.put("array_size_min", ARRAY_SIZE_MIN);
         limits.put("array_size", ARRAY_SIZE);
         limits.put("value_min", VALUE_MIN);
         limits.put("value_max", VALUE_MAX);
         limits.put("benchmark_size_min", BENCHMARK_SIZE_MIN);
         limits.put("benchmark_size_max", BENCHMARK_SIZE_MAX);
+        limits.put("benchmark_quadratic_sort_size_max", BENCHMARK_QUADRATIC_SORT_SIZE_MAX);
         limits.put("benchmark_graph_nodes_max", BENCHMARK_GRAPH_NODES_MAX);
         limits.put("benchmark_sizes", BENCHMARK_SIZES);
         limits.put("benchmark_repetitions_min", BENCHMARK_REPETITIONS_MIN);

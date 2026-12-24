@@ -8,16 +8,16 @@ import algosystem.graph.GraphState;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Shows one step of a graph algorithm as a table. */
-public final class GraphTable {
+/** Queue, stack and state table that are printed below the drawing. */
+final class GraphTable {
 
     private final Translator texts;
 
-    public GraphTable(Translator texts) {
+    GraphTable(Translator texts) {
         this.texts = texts;
     }
 
-    public String draw(Step<GraphState> step, int stepCount, String algorithm) {
+    String draw(Step<GraphState> step, String algorithm) {
         boolean depthFirst = algorithm.equals("dfs");
         List<List<String>> rows = new ArrayList<>();
         List<String> header = new ArrayList<>(List.of(texts.text("ascii.node"), texts.text("ascii.status"),
@@ -38,10 +38,8 @@ public final class GraphTable {
             }
             rows.add(row);
         }
-        return texts.text("ascii.step", step.index() + 1, stepCount) + "\n\n" + table(rows) + "\n"
-                + list(texts.text("ascii.waiting." + algorithm), step.state().waiting())
-                + list(texts.text("ascii.order"), step.state().order())
-                + "\n" + texts.text("ascii.legendGraph") + "\n";
+        return list(texts.text("ascii.waiting." + algorithm), step.state().waiting())
+                + list(texts.text("ascii.order"), step.state().order()) + "\n" + table(rows);
     }
 
     private static String marker(Step<GraphState> step, String label) {
@@ -77,7 +75,7 @@ public final class GraphTable {
     }
 
     /** Label and entries, wrapped before the line gets too long. */
-    private static String list(String label, List<String> entries) {
+    static String list(String label, List<String> entries) {
         StringBuilder out = new StringBuilder();
         StringBuilder line = new StringBuilder(label);
         for (int i = 0; i < entries.size(); i++) {

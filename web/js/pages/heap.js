@@ -16,7 +16,7 @@ export function render(main, { meta }) {
     hint: t('ui.heap.valuesHint', limits.heap_elements, limits.value_min, limits.value_max) });
   const form = createForm({ values });
 
-  function run(operation) {
+  function run(operation, play = true) {
     return form.run(async () => {
       const request = { operation, heap };
       if (operation === 'insert' || operation === 'build') {
@@ -26,7 +26,7 @@ export function render(main, { meta }) {
       if (main.contains(stage.element)) {
         ({ heap } = result);
         stage.load([{ view, steps: result.steps,
-          info: meta.algorithms.find((algorithm) => algorithm.id === `heap-${operation}`) }]);
+          info: meta.algorithms.find((algorithm) => algorithm.id === `heap-${operation}`) }], play);
       }
     });
   }
@@ -48,6 +48,6 @@ export function render(main, { meta }) {
         stage.clear(t('ui.heap.empty'));
       })),
     form.general), stage.element, h('p', { class: 'note' }, t('ui.heap.note')));
-  stage.clear(t('ui.heap.empty'));
+  run('build', false).then(stage.toEnd); // something to look at before anything is pressed
   return stage.dispose;
 }

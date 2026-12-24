@@ -39,9 +39,10 @@ final class SearchTask implements BenchmarkTask {
     }
 
     @Override
-    public long countOperations() {
+    public long countOperations(StopSignal stop) {
         SearchTrace trace = SearchTrace.counting();
         for (int query : queries) {
+            stop.check();
             algorithm.search(values, query, trace);
         }
         return trace.comparisons();

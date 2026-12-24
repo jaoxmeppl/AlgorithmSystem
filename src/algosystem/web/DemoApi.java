@@ -2,8 +2,9 @@ package algosystem.web;
 
 import algosystem.ascii.ArrayDiagram;
 import algosystem.ascii.AvlDiagram;
-import algosystem.ascii.GraphTable;
+import algosystem.ascii.GraphDiagram;
 import algosystem.ascii.HeapDiagram;
+import algosystem.ascii.SortDiagram;
 import algosystem.core.AlgorithmInfo;
 import algosystem.core.Limits;
 import algosystem.core.ValidationException;
@@ -13,6 +14,8 @@ import algosystem.graph.GraphRun;
 import algosystem.graph.Graph;
 import algosystem.search.SearchAlgorithm;
 import algosystem.search.SearchTrace;
+import algosystem.sort.SortAlgorithm;
+import algosystem.sort.SortRun;
 import algosystem.structures.AvlDemo;
 import algosystem.structures.AvlTree;
 import algosystem.structures.HeapDemo;
@@ -39,10 +42,17 @@ final class DemoApi {
     List<Object> algorithms() {
         List<AlgorithmInfo> infos = new ArrayList<>();
         SearchAlgorithm.all().forEach(algorithm -> infos.add(algorithm.info()));
+        SortAlgorithm.all().forEach(algorithm -> infos.add(algorithm.info()));
         infos.addAll(AvlDemo.infos());
         infos.addAll(HeapDemo.infos());
         GraphAlgorithm.all().forEach(algorithm -> infos.add(algorithm.info()));
-        return infos.stream().map(info -> (Object) views.algorithm(info)).toList();
+        List<Object> result = new ArrayList<>(infos.stream().map(views::algorithm).toList());
+        for (SortAlgorithm algorithm : SortAlgorithm.all()) {
+            Map<String, Object> view = views.algorithm(algorithm.info());
+            view.put("stable", algorithm.stable());
+            result.set(infos.indexOf(algorithm.info()), view);
+        }
+        return result;
     }
 
     // ---------------------------------------------------------------- search
@@ -52,9 +62,7 @@ final class DemoApi {
         String id = fields.text("algorithm", "error.algorithm");
         SearchAlgorithm algorithm = SearchAlgorithm.all().stream().filter(a -> a.info().id().equals(id))
                 .findFirst().orElseThrow(() -> new ValidationException("algorithm", "error.algorithm"));
-        int[] values = fields.numbers("array", 1, Limits.ARRAY_SIZE, Limits.VALUE_MIN, Limits.VALUE_MAX,
-                "error.array", Limits.ARRAY_SIZE, Limits.VALUE_MIN, Limits.VALUE_MAX)
-                .stream().mapToInt(Integer::intValue).toArray();
+        int[] values = array(fields);
         int target = fields.number("target", Limits.VALUE_MIN, Limits.VALUE_MAX,
                 "error.target", Limits.VALUE_MIN, Limits.VALUE_MAX);
         if (algorithm.info().needsSorted() && !isSorted(values)) {
@@ -71,6 +79,12 @@ final class DemoApi {
         return result;
     }
 
+    private static int[] array(RequestFields fields) {
+        return fields.numbers("array", Limits.ARRAY_SIZE_MIN, Limits.ARRAY_SIZE, Limits.VALUE_MIN, Limits.VALUE_MAX,
+                "error.array", Limits.ARRAY_SIZE_MIN, Limits.ARRAY_SIZE, Limits.VALUE_MIN, Limits.VALUE_MAX)
+                .stream().mapToInt(Integer::intValue).toArray();
+    }
+
     private static boolean isSorted(int[] values) {
         for (int i = 1; i < values.length; i++) {
             if (values[i - 1] > values[i]) {
@@ -78,6 +92,23 @@ final class DemoApi {
             }
         }
         return true;
+    }
+
+    // ---------------------------------------------------------------- sorting
+
+    Map<String, Object> sort(Object body) {
+        RequestFields fields = new RequestFields(body, "body", Set.of("algorithm", "array"));
+        String id = fields.text("algorithm", "error.algorithm");
+        SortAlgorithm algorithm = SortAlgorithm.all().stream().filter(a -> a.info().id().equals(id))
+                .findFirst().orElseThrow(() -> new ValidationException("algorithm", "error.algorithm"));
+        SortRun run = SortRun.recording(array(fields));
+        algorithm.sort(run);
+        SortDiagram diagram = new SortDiagram(texts);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("algorithm", id);
+        result.put("sorted", run.result());
+        result.put("steps", views.steps(run.trace(), StepViews::sort, diagram::draw));
+        return result;
     }
 
     // ---------------------------------------------------------------- AVL tree
@@ -198,7 +229,7 @@ final class DemoApi {
 
         Map<String, Object> distances = new LinkedHashMap<>();
         graph.nodes().forEach(node -> distances.put(node.label(), run.distanceTo(node.label())));
-        GraphTable table = new GraphTable(texts);
+        GraphDiagram diagram = new GraphDiagram(texts, graph);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("algorithm", id);
         result.put("visit_order", run.visitOrder());
@@ -206,7 +237,7 @@ final class DemoApi {
         result.put("path", run.pathLabels());
         result.put("path_weights", run.pathWeights());
         result.put("steps", views.steps(run.trace(), StepViews::graph,
-                (step, count) -> table.draw(step, count, id)));
+                (step, count) -> diagram.draw(step, count, id)));
         return result;
     }
 

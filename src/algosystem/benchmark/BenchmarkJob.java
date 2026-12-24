@@ -74,7 +74,7 @@ public final class BenchmarkJob implements Runnable {
         for (int i = 0; i < count; i++) {
             stop.check();
             progress(names.get(i), size);
-            operations[i] = tasks.get(i).countOperations(); // separate run: counting must not distort times
+            operations[i] = tasks.get(i).countOperations(stop); // separate run: counting must not distort times
             finishedRuns++;
         }
         for (int round = 0; round < settings.warmup(); round++) {

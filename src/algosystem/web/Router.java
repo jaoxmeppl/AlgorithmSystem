@@ -38,6 +38,7 @@ final class Router {
             return meta;
         }));
         routes.put("/api/search/trace", new Route("POST", demos::search));
+        routes.put("/api/sort/trace", new Route("POST", demos::sort));
         routes.put("/api/avl/operation", new Route("POST", demos::avl));
         routes.put("/api/heap/operation", new Route("POST", demos::heap));
         routes.put("/api/graph/presets", new Route("GET", body -> demos.presets()));

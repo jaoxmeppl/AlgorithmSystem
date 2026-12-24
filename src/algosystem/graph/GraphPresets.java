@@ -25,7 +25,7 @@ public final class GraphPresets {
                         "A-B 2,A-C 5,B-C 1,D-E 3"), "A", "E"),
                 new Preset("oneway", new Graph(true,
                         nodes("A 120 300,B 350 110,C 350 490,D 620 110,E 620 490,F 870 300"),
-                        edges("A-B 4,A-C 2,C-B 1,B-D 5,C-E 9,D-E 2,E-F 3,D-F 7,F-A 6")), "A", "F"));
+                        edges("A-B 4,A-C 2,C-B 1,B-D 5,C-E 9,D-E 2,E-F 3,F-D 7")), "A", "F"));
     }
 
     /** The graph whose results are fixed in the tests. */

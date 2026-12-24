@@ -118,7 +118,7 @@ final class WebTests {
 
     private void validRequests(LabServer server) throws Exception {
         Map<?, ?> meta = json(get(server, "/api/meta"));
-        checks.equal(17, ((List<?>) meta.get("algorithms")).size(), "algorithms");
+        checks.equal(23, ((List<?>) meta.get("algorithms")).size(), "algorithms");
         checks.equal(32L, ((Map<?, ?>) meta.get("limits")).get("array_size"), "limits");
 
         Map<?, ?> search = success(server, SEARCH, VALID_SEARCH);
@@ -130,6 +130,9 @@ final class WebTests {
         checks.equal("Die Mitte ist 19 und kleiner als 31. Die linke Hälfte fällt weg.", first.get("explanation"),
                 "explanation with umlauts");
         checks.check(((String) first.get("ascii")).contains("idx"), "diagram");
+
+        Map<?, ?> sort = success(server, "/api/sort/trace", "{\"algorithm\":\"bubble\",\"array\":[29,10,14,37,13]}");
+        checks.equal(List.of(10L, 13L, 14L, 29L, 37L), sort.get("sorted"), "sorted");
 
         Map<?, ?> avl = success(server, "/api/avl/operation",
                 "{\"operation\":\"insert\",\"tree\":[],\"inserted\":[],\"values\":[30,10,20]}");
@@ -219,10 +222,13 @@ final class WebTests {
         rejected(server, SEARCH, "{\"algorithm\":\"binary\",\"array\":[1.5],\"target\":1}", "array");
         rejected(server, SEARCH, "{\"algorithm\":\"binary\",\"array\":[2,1],\"target\":1}", "array");
         rejected(server, SEARCH, "{\"algorithm\":\"linear\",\"array\":[" + "1,".repeat(32) + "1],\"target\":1}", "array");
-        rejected(server, SEARCH, "{\"algorithm\":\"linear\",\"array\":[1],\"target\":null}", "target");
-        rejected(server, SEARCH, "{\"algorithm\":\"none\",\"array\":[1],\"target\":1}", "algorithm");
+        rejected(server, SEARCH, "{\"algorithm\":\"linear\",\"array\":[1,2],\"target\":null}", "target");
+        rejected(server, SEARCH, "{\"algorithm\":\"none\",\"array\":[1,2],\"target\":1}", "algorithm");
         rejected(server, SEARCH, "{\"algorithm\":\"linear\",\"array\":[1],\"target\":1,\"extra\":1}", "body");
         rejected(server, SEARCH, "[]", "body");
+
+        rejected(server, "/api/sort/trace", "{\"algorithm\":\"bubble\",\"array\":[1]}", "array");
+        rejected(server, "/api/sort/trace", "{\"algorithm\":\"binary\",\"array\":[1,2]}", "algorithm");
 
         String avl = "/api/avl/operation";
         rejected(server, avl, "{\"operation\":\"insert\",\"tree\":[1,2,3],\"inserted\":[1,2,3],\"values\":[4]}", "tree");
@@ -257,6 +263,7 @@ final class WebTests {
         for (String[] change : new String[][]{{"\"sizes\":[200000]", "\"sizes\":[9]", "sizes"},
                 {"\"sizes\":[200000]", "\"sizes\":[200001]", "sizes"},
                 {"\"sizes\":[200000]", "\"sizes\":[50,50]", "sizes"},
+                {"\"search\",\"algorithms\":[\"linear\"]", "\"sort\",\"algorithms\":[\"bubble\"]", "sizes"},
                 {"[\"linear\"]", "[]", "algorithms"}, {"[\"linear\"]", "[\"bfs\"]", "algorithms"},
                 {"\"search\"", "\"other\"", "group"}, {"\"random\"", "\"odd\"", "distribution"},
                 {"\"repetitions\":30", "\"repetitions\":2", "repetitions"}, {"\"seed\":42", "\"seed\":\"x\"", "seed"}}) {

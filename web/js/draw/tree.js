@@ -1,6 +1,7 @@
 import { s } from '../dom.js';
 import { tween } from '../motion.js';
 import { t } from '../texts.js';
+import { barLegend, createBars } from './bars.js';
 
 const RADIUS = 21;
 const LEVEL = 82;
@@ -26,9 +27,7 @@ export function createNodeCanvas(label) {
   }
 
   function create(node) {
-    const shape = node.square
-      ? s('rect', { x: -RADIUS, y: -RADIUS, width: 2 * RADIUS, height: 2 * RADIUS })
-      : s('circle', { r: RADIUS });
+    const shape = s('circle', { r: RADIUS });
     const entry = {
       key: s('text', { class: 'key' }),
       sub: s('text', { class: 'sub', y: RADIUS + 14 }),
@@ -131,22 +130,52 @@ export function createAvlView(label) {
   return { element, draw, show: (step, duration) => draw(step.state, step.highlights, duration) };
 }
 
-/** Heap: tree and array with the same elements and the same highlights. */
-export function createHeapView() {
-  const cell = 46;
-  const treeCanvas = createNodeCanvas(t('ui.heap.treeLabel'));
-  const arrayCanvas = createNodeCanvas(t('ui.heap.arrayLabel'));
-  const indices = s('g');
-  arrayCanvas.element.append(indices);
-  const box = (canvas) => {
-    const element = document.createElement('div');
-    element.className = 'scroll-box';
-    element.tabIndex = -1;
-    element.append(canvas.element);
-    return element;
-  };
+/** Places of a complete binary tree, used for heaps. */
+function heapNodes(items, describe) {
+  const levels = items.length === 0 ? 1 : Math.floor(Math.log2(items.length)) + 1;
+  const width = Math.max(300, 2 ** (levels - 1) * 50);
+  const nodes = items.map((item, index) => {
+    const depth = Math.floor(Math.log2(index + 1));
+    const inLevel = index + 1 - 2 ** depth;
+    return {
+      id: item.id,
+      x: ((2 * inLevel + 1) / 2 ** (depth + 1)) * width,
+      y: TOP + depth * LEVEL,
+      label: item.value,
+      sub: describe(index),
+      roles: item.roles,
+      parent: index === 0 ? null : items[Math.floor((index - 1) / 2)].id,
+    };
+  });
+  return { nodes, width, height: TOP + (levels - 1) * LEVEL + 46 };
+}
+
+function scrollBox(canvas) {
   const element = document.createElement('div');
-  element.append(box(treeCanvas), box(arrayCanvas));
+  element.className = 'scroll-box';
+  element.tabIndex = -1;
+  element.append(canvas.element);
+  return element;
+}
+
+/** Small tree above the bars of heap sort. */
+export function createSmallTree() {
+  const canvas = createNodeCanvas(t('ui.heap.treeLabel'));
+  return {
+    element: scrollBox(canvas),
+    show(items, duration) {
+      const { nodes, width, height } = heapNodes(items, () => '');
+      canvas.show(nodes, width, height, duration);
+    },
+  };
+}
+
+/** Heap: tree and bars with the same elements, which move at the same time. */
+export function createHeapView() {
+  const treeCanvas = createNodeCanvas(t('ui.heap.treeLabel'));
+  const bars = createBars(t('ui.heap.arrayLabel'));
+  const element = document.createElement('div');
+  element.append(scrollBox(treeCanvas), bars.element);
   const formulas = document.createElement('p');
   const extra = document.createElement('div');
   extra.className = 'panel';
@@ -172,7 +201,7 @@ export function createHeapView() {
       .filter((i) => i >= 0 && i < items.length);
     for (const i of related) {
       treeCanvas.group(items[i].id)?.classList.toggle('linked', on);
-      arrayCanvas.group(items[i].id)?.classList.toggle('linked', on);
+      bars.group(items[i].id)?.classList.toggle('linked', on);
     }
     if (on) {
       describe(index);
@@ -180,7 +209,7 @@ export function createHeapView() {
   }
 
   // Listeners sit on the whole drawing, because nodes come and go
-  for (const canvas of [treeCanvas, arrayCanvas]) {
+  for (const canvas of [treeCanvas, bars]) {
     const indexOf = (target) => items.findIndex((item) => canvas.group(item.id)?.contains(target));
     for (const [event, on] of [['mouseover', true], ['focusin', true], ['mouseout', false], ['focusout', false]]) {
       canvas.element.addEventListener(event, ({ target }) => {
@@ -195,37 +224,24 @@ export function createHeapView() {
   return {
     element,
     extra,
+    legend: barLegend(['comparing', 'swapping', 'found']),
     show(step, duration) {
       ({ items } = step.state);
       const roles = rolesByTarget(step.highlights);
-      const levels = items.length === 0 ? 1 : Math.floor(Math.log2(items.length)) + 1;
-      const width = Math.max(300, 2 ** (levels - 1) * 50);
-      const nodes = items.map((item, index) => {
-        const depth = Math.floor(Math.log2(index + 1));
-        const inLevel = index + 1 - 2 ** depth;
-        return {
-          id: item.id,
-          x: ((2 * inLevel + 1) / 2 ** (depth + 1)) * width,
-          y: TOP + depth * LEVEL,
-          label: item.value,
-          sub: t('ui.heap.index', index),
-          roles: roles.get(String(index)) ?? [],
-          parent: index === 0 ? null : items[Math.floor((index - 1) / 2)].id,
-        };
-      });
-      treeCanvas.show(nodes, width, TOP + (levels - 1) * LEVEL + 46, duration);
-      arrayCanvas.show(nodes.map((node, index) => ({
-        ...node, x: 30 + index * cell, y: 46, sub: '', parent: null, square: true,
-      })), Math.max(300, 14 + items.length * cell), 92, duration);
-      indices.replaceChildren(...items.map((item, index) => s('text', {
-        class: 'array-index', x: 30 + index * cell, y: 84,
-      }, index)));
+      const own = (index) => roles.get(String(index)) ?? [];
+      const { nodes, width, height } = heapNodes(items.map((item, index) => ({ ...item, roles: own(index) })),
+        (index) => t('ui.heap.index', index));
+      treeCanvas.show(nodes, width, height, duration);
+      const active = step.type === 'SWAP' || step.type === 'MOVE' ? 'swapping' : 'comparing';
+      bars.draw({ slots: Math.max(1, items.length), items: items.map((item, index) => ({
+        ...item, slot: index, roles: own(index).map((role) => (role === 'found' ? 'found' : active)),
+      })) }, duration);
       for (const item of items) {
         treeCanvas.group(item.id).setAttribute('tabindex', '0');
         treeCanvas.group(item.id).setAttribute('aria-label', t('ui.heap.node', item.value));
       }
-      const active = step.highlights.find((highlight) => highlight.role === 'current') ?? step.highlights[0];
-      describe(active ? Number(active.target) : -1);
+      const current = step.highlights.find((highlight) => highlight.role === 'current') ?? step.highlights[0];
+      describe(current ? Number(current.target) : -1);
     },
   };
 }

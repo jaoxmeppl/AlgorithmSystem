@@ -18,6 +18,7 @@ public final class TestRunner {
         Checks checks = new Checks();
         Map<String, Checks.Body> tests = new LinkedHashMap<>();
         new SearchTests(checks, texts).addTo(tests);
+        new SortTests(checks, texts).addTo(tests);
         new AvlTests(checks, texts).addTo(tests);
         new HeapTests(checks, texts).addTo(tests);
         new GraphTests(checks, texts).addTo(tests);

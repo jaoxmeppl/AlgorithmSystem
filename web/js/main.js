@@ -14,9 +14,10 @@ import * as heap from './pages/heap.js';
 import * as home from './pages/home.js';
 import * as quit from './pages/quit.js';
 import * as search from './pages/search.js';
+import * as sort from './pages/sort.js';
 
-const PAGES = { ascii, benchmark, avl, heap, graph, search, complexity, quit, glossary };
-const MENU = ['ascii', 'benchmark', 'avl', 'heap', 'graph', 'search', 'complexity', 'quit'];
+const PAGES = { ascii, benchmark, avl, heap, graph, search, sort, complexity, quit, glossary };
+const MENU = ['ascii', 'benchmark', 'avl', 'heap', 'graph', 'search', 'sort', 'complexity', 'quit'];
 
 const main = document.getElementById('main');
 let meta = null;

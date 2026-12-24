@@ -21,6 +21,10 @@ public final class SearchTrace {
     private final int[] values;
     private final int target;
     private long comparisons;
+    private final List<Highlight> extra = new ArrayList<>(); // only for the next step
+    private int blockFrom = -1;
+    private int blockTo = -1;
+    private int blockSize;
 
     private SearchTrace(boolean counting, Trace<SearchState> trace, int[] values, int target) {
         this.counting = counting;
@@ -65,6 +69,18 @@ public final class SearchTrace {
         return trace != null;
     }
 
+    /** Marks another element in the next step. */
+    void alsoMark(int index, String role) {
+        extra.add(Highlight.of(index, role));
+    }
+
+    /** Shows the block that is being tested in the next step. */
+    void block(int from, int to, int size) {
+        blockFrom = from;
+        blockTo = to;
+        blockSize = size;
+    }
+
     /** Records a normal step; role is the marker of the inspected element, e.g. current or middle. */
     void step(int low, int high, int current, String role, int codeLine, String key, Object... args) {
         add(StepType.COMPARE, low, high, current, role, codeLine, Message.of(key, args));
@@ -89,7 +105,8 @@ public final class SearchTrace {
     }
 
     private void add(StepType type, int low, int high, int current, String role, int codeLine, Message text) {
-        List<Highlight> highlights = new ArrayList<>();
+        List<Highlight> highlights = new ArrayList<>(extra);
+        extra.clear();
         for (int i = 0; i < values.length; i++) {
             if (i < low || i > high) {
                 highlights.add(Highlight.of(i, "excluded"));
@@ -102,8 +119,10 @@ public final class SearchTrace {
         if (current >= 0) {
             highlights.add(Highlight.of(current, role));
         }
-        trace.add(type, highlights, new SearchState(values, target, low, high, current),
+        trace.add(type, highlights, new SearchState(values, target, low, high, current,
+                        blockFrom, blockTo, blockSize),
                 Map.of("comparisons", comparisons), text, codeLine);
+        block(-1, -1, 0);
     }
 
     public Trace<SearchState> trace() {

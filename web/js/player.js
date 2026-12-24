@@ -3,8 +3,8 @@ import { button, h } from './dom.js';
 import { motionForcedOff, motionOn, setMotion } from './motion.js';
 import { t } from './texts.js';
 
-const STEP_TIME = 1400;
-const ANIMATION_TIME = 450;
+const STEP_TIME = 600;
+const ANIMATION_TIME = 420; // always shorter than a step, so a movement ends before the next one
 const SPEEDS = [0.25, 0.5, 1, 1.5, 2, 4];
 const TYPING = 'input, select, textarea';
 const USES_SPACE = 'button, a, summary, [role="button"]';
@@ -38,7 +38,7 @@ export function createPlayer(onShow) {
       h('label', {}, t('ui.player.speed'), speed), motion.element),
     h('div', { class: 'button-row' }, label), slider);
 
-  function show(duration) {
+  function show(duration, forward = true) {
     slider.value = String(index + 1);
     label.textContent = t('ui.player.step', index + 1, total);
     slider.setAttribute('aria-valuetext', label.textContent);
@@ -46,7 +46,7 @@ export function createPlayer(onShow) {
       [next, index === total - 1], [last, index === total - 1]]) {
       control.setAttribute('aria-disabled', String(off)); // stays focusable, unlike disabled
     }
-    onShow(index, duration / Number(speed.value));
+    onShow(index, duration / Number(speed.value), forward);
   }
 
   function jump(target) {
@@ -57,8 +57,9 @@ export function createPlayer(onShow) {
   function move(target, duration) {
     const valid = Math.min(total - 1, Math.max(0, target));
     if (valid !== index) {
+      const forward = valid > index;
       index = valid;
-      show(duration);
+      show(duration, forward);
     }
   }
 
@@ -124,6 +125,7 @@ export function createPlayer(onShow) {
       }
     },
     goTo: jump,
+    pause,
     dispose() {
       pause();
       document.removeEventListener('keydown', onKey);

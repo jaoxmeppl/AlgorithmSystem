@@ -6,10 +6,11 @@ import algosystem.core.Translator;
 import algosystem.search.SearchState;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntFunction;
 
-/** Draws one search step as text. */
+/** Draws one search step as text bars. The heap diagram also uses its compact table. */
 public final class ArrayDiagram {
 
     private static final String LABEL_INDEX = "idx ";
@@ -23,41 +24,31 @@ public final class ArrayDiagram {
 
     public String draw(Step<SearchState> step, int stepCount) {
         SearchState state = step.state();
-        int length = state.values().length;
-        String[] values = new String[length];
-        String[] frames = new String[length];
-        String[] markers = new String[length];
-        for (int i = 0; i < length; i++) {
-            values[i] = Integer.toString(state.values()[i]);
-            frames[i] = "";
-            markers[i] = "";
-        }
-        for (String role : List.of("low", "middle", "current", "high")) { // fixed order gives LM, MH, LMH
-            for (Highlight highlight : step.highlights()) {
+        BarDiagram diagram = new BarDiagram(texts, Arrays.stream(state.values()).boxed().toArray(Integer[]::new),
+                state.values());
+        for (String role : List.of("low", "middle", "current", "estimate", "found", "excluded", "high")) {
+            for (Highlight highlight : step.highlights()) { // fixed order gives LM, MH, LMH
                 if (highlight.role().equals(role)) {
-                    markers[Integer.parseInt(highlight.target())] += marker(role);
+                    mark(diagram, Integer.parseInt(highlight.target()), role);
                 }
             }
         }
-        for (Highlight highlight : step.highlights()) {
-            int index = Integer.parseInt(highlight.target());
-            if (highlight.role().equals("found")) {
-                frames[index] = "*";
-            } else if (highlight.role().equals("excluded")) {
-                frames[index] = ".";
-            }
-        }
         return texts.text("ascii.stepTarget", step.index() + 1, stepCount, state.target()) + "\n\n"
-                + table(texts, values, frames, markers) + "\n" + texts.text("ascii.legendArray") + "\n";
+                + diagram.draw() + "\n" + texts.text("ascii.legendArray") + "\n";
     }
 
-    private static String marker(String role) {
-        return switch (role) {
-            case "low" -> "L";
-            case "high" -> "H";
-            case "middle" -> "M";
-            default -> "^";
-        };
+    private static void mark(BarDiagram diagram, int index, String role) {
+        switch (role) {
+            case "low" -> diagram.letter(index, "L");
+            case "high" -> diagram.letter(index, "H");
+            case "middle" -> {
+                diagram.sign(index, "^");
+                diagram.letter(index, "M");
+            }
+            case "found" -> diagram.sign(index, "*");
+            case "excluded" -> diagram.sign(index, ".");
+            default -> diagram.sign(index, "^");
+        }
     }
 
     /**

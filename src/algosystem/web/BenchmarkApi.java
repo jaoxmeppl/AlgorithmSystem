@@ -36,7 +36,7 @@ final class BenchmarkApi {
                 algorithms.add(Map.of("id", id, "name", texts.text("bench." + id)));
             }
             groups.put(group, Map.of("name", texts.text("benchGroup." + group),
-                    "max_size", BenchmarkCatalog.maxSize(group), "algorithms", algorithms));
+                    "max_size", BenchmarkCatalog.maxSize(group, List.of()), "algorithms", algorithms));
         });
         return groups;
     }
@@ -81,7 +81,7 @@ final class BenchmarkApi {
             }
             algorithms.add(id);
         }
-        int maxSize = BenchmarkCatalog.maxSize(group);
+        int maxSize = BenchmarkCatalog.maxSize(group, algorithms);
         List<Integer> sizes = fields.numbers("sizes", 1, Limits.BENCHMARK_SIZES, Limits.BENCHMARK_SIZE_MIN, maxSize,
                 "error.sizes", Limits.BENCHMARK_SIZES, Limits.BENCHMARK_SIZE_MIN, maxSize);
         if (new HashSet<>(sizes).size() < sizes.size()) {

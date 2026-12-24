@@ -19,23 +19,28 @@ public final class TernarySearch implements SearchAlgorithm {
             int first = low + third;
             int second = high - third;
             if (trace.equal(array[first], target)) {
+                markOther(trace, second, first);
                 return trace.found(low, high, first, 2);
             }
             if (trace.equal(array[second], target)) {
+                markOther(trace, first, second);
                 return trace.found(low, high, second, 3);
             }
             if (trace.less(target, array[first])) {
                 if (trace.isRecording()) {
+                    markOther(trace, second, first);
                     trace.step(low, high, first, "middle", 4, "search.ternary.left", target, array[first]);
                 }
                 high = first - 1;
             } else if (trace.less(array[second], target)) {
                 if (trace.isRecording()) {
+                    markOther(trace, first, second);
                     trace.step(low, high, second, "middle", 5, "search.ternary.right", target, array[second]);
                 }
                 low = second + 1;
             } else {
                 if (trace.isRecording()) {
+                    markOther(trace, second, first);
                     trace.step(low, high, first, "middle", 6, "search.ternary.middle",
                             target, array[first], array[second]);
                 }
@@ -44,5 +49,12 @@ public final class TernarySearch implements SearchAlgorithm {
             }
         }
         return trace.notFound(7);
+    }
+
+    /** Both test positions stay visible, even if only one of them decided. */
+    private static void markOther(SearchTrace trace, int other, int current) {
+        if (trace.isRecording() && other != current) {
+            trace.alsoMark(other, "middle");
+        }
     }
 }

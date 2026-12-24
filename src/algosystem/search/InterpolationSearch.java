@@ -22,11 +22,12 @@ public final class InterpolationSearch implements SearchAlgorithm {
                 }
                 return trace.notFound(4);
             }
-            if (trace.isRecording()) {
-                trace.step(low, high, -1, "current", 0, "search.interpolation.inside",
-                        target, array[low], array[high]);
-            }
             int position = estimate(array, target, low, high);
+            if (trace.isRecording()) {
+                trace.step(low, high, position, "estimate", 1,
+                        array[low] == array[high] ? "search.interpolation.equal" : "search.interpolation.inside",
+                        target, array[low], array[high], low, high, position);
+            }
             if (trace.equal(array[position], target)) {
                 return trace.found(low, high, position, 2);
             }

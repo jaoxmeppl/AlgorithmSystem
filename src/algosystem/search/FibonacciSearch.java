@@ -25,6 +25,7 @@ public final class FibonacciSearch implements SearchAlgorithm {
         int high = array.length - 1;
         while (larger > 1 && low <= high) {
             int position = (int) Math.min(low - 1 + smaller, high);
+            trace.block(low, position, (int) smaller);
             if (trace.equal(array[position], target)) {
                 return trace.found(low, high, position, 3);
             }

@@ -6,7 +6,7 @@ import { lineChart } from '../draw/chart.js';
 import { t } from '../texts.js';
 
 const POLL_TIME = 300;
-const SIZES = { search: '1000, 10000, 100000', structures: '1000, 10000, 100000', graph: '1000, 5000, 20000' };
+const SIZES = { search: '1000, 10000, 100000', sort: '500, 2000, 10000', structures: '1000, 10000, 100000', graph: '1000, 5000, 20000' };
 const DISTRIBUTIONS = ['random', 'sorted', 'reversed', 'few_unique', 'clustered'];
 const PRESELECTED = ['linear', 'binary'];
 
@@ -102,9 +102,10 @@ export function render(main, { meta }) {
       return h('label', { class: 'check' }, input, entry.name);
     }));
     setOptions(preset.input, [{ value: 'preset', label: SIZES[id] }, { value: 'own', label: t('ui.bench.ownSizes') }]);
-    sizesHint.textContent = t('ui.bench.sizesHint', limits.benchmark_sizes, limits.benchmark_size_min, maxSize);
+    sizesHint.textContent = t('ui.bench.sizesHint', limits.benchmark_sizes, limits.benchmark_size_min, maxSize)
+      + (id === 'sort' ? ` ${t('ui.bench.slowSort', limits.benchmark_quadratic_sort_size_max)}` : '');
     distribution.element.hidden = id === 'graph';
-    queries.element.hidden = id === 'graph';
+    queries.element.hidden = id === 'graph' || id === 'sort';
     showPreset();
   }
 

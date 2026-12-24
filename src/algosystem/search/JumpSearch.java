@@ -17,6 +17,7 @@ public final class JumpSearch implements SearchAlgorithm {
         int start = 0;
         while (start < length) {
             int end = Math.min(length - start, block) + start - 1;
+            trace.block(start, end, block);
             if (!trace.less(array[end], target)) {
                 if (trace.isRecording()) {
                     trace.step(start, length - 1, end, "current", 1, "search.jump.fits", array[end], target);

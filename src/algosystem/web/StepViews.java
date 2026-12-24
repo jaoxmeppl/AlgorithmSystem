@@ -6,6 +6,7 @@ import algosystem.core.Trace;
 import algosystem.core.Translator;
 import algosystem.graph.GraphState;
 import algosystem.search.SearchState;
+import algosystem.sort.SortState;
 import algosystem.structures.HeapState;
 import algosystem.structures.TreeSnapshot;
 
@@ -51,6 +52,24 @@ final class StepViews {
         view.put("low", state.low());
         view.put("high", state.high());
         view.put("current", state.current());
+        view.put("block_from", state.blockFrom());
+        view.put("block_to", state.blockTo());
+        view.put("block_size", state.blockSize());
+        return view;
+    }
+
+    static Map<String, Object> sort(SortState state) {
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("values", state.values());
+        view.put("row", state.row());
+        view.put("second", state.second());
+        view.put("lifted", state.lifted());
+        view.put("low", state.low());
+        view.put("high", state.high());
+        view.put("boundary", state.boundary());
+        view.put("heap_size", state.heapSize());
+        view.put("pass", state.pass());
+        view.put("depth", state.depth());
         return view;
     }
 

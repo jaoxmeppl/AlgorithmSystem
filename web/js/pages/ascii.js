@@ -6,13 +6,15 @@ import { createPlayer } from '../player.js';
 import { t } from '../texts.js';
 
 const TOPICS = {
-  search: null, // filled from the list of searches
+  search: null, // filled from the list of algorithms
+  sort: null,
   avl: ['avl-insert', 'avl-delete'],
   heap: ['heap-insert', 'heap-extract'],
   graph: ['bfs', 'dfs', 'dijkstra'],
 };
 const EXAMPLES = {
   search: ['3, 7, 11, 15, 19, 23, 27, 31, 35, 39', '31'],
+  sort: ['29, 10, 14, 37, 13', ''],
   avl: ['50, 30, 70, 20, 40', '70'],
   heap: ['5, 3, 8, 1', ''],
 };
@@ -87,6 +89,9 @@ export function render(main, { meta }) {
       return post('/api/search/trace',
         { algorithm: id, array: numbers, target: readNumber(target.input.value, 'target') });
     }
+    if (topic.input.value === 'sort') {
+      return post('/api/sort/trace', { algorithm: id, array: numbers });
+    }
     if (topic.input.value === 'avl') {
       const built = await post('/api/avl/operation', { operation: 'insert', tree: [], inserted: [], values: numbers });
       return id === 'avl-insert' ? built : post('/api/avl/operation', { operation: 'delete', tree: built.tree,
@@ -96,31 +101,44 @@ export function render(main, { meta }) {
     return id === 'heap-insert' ? built : post('/api/heap/operation', { operation: 'extract', heap: built.heap });
   }
 
-  const start = button(t('ui.start'), () => form.run(async () => {
+  let request = 0;
+  const build = (play) => form.run(async () => {
+    player.pause();
+    request += 1;
+    const own = request;
     const result = await runTrace();
-    if (main.contains(output)) {
+    if (own === request && main.contains(output)) {
       ({ steps } = result);
       hint.hidden = true;
       output.hidden = false;
-      player.load(steps.length, true);
+      player.load(steps.length, play);
     }
-  }), 'primary');
+  });
+  const start = button(t('ui.visualize'), () => build(true), 'primary');
   const random = button(t('ui.random'), () => {
     const numbers = randomNumbers(10, 1, 99);
     values.input.value = (topic.input.value === 'search' ? numbers.sort((a, b) => a - b) : numbers).join(', ');
     target.input.value = numbers[randomInt(0, numbers.length - 1)];
-    form.clear();
+    build(false);
   });
 
-  topic.input.addEventListener('change', showTopic);
-  algorithm.input.addEventListener('change', showFields);
-  preset.input.addEventListener('change', showPreset);
+  const rebuildAfter = (update) => () => {
+    update();
+    build(false);
+  };
+  topic.input.addEventListener('change', rebuildAfter(showTopic));
+  algorithm.input.addEventListener('change', rebuildAfter(showFields));
+  preset.input.addEventListener('change', rebuildAfter(showPreset));
+  for (const entry of [values, target, startNode]) {
+    entry.input.addEventListener('change', () => build(false));
+  }
   showTopic();
   main.append(pageHead('ascii'), h('div', { class: 'input-area' },
     h('div', { class: 'fields' }, topic.element, algorithm.element, preset.element, startNode.element,
       values.element, target.element),
     h('div', { class: 'button-row' }, start, random), form.general),
   hint, output, section(t('ui.legend'), legend));
+  build(false);
 
   get('/api/graph/presets').then((list) => {
     presets = list;

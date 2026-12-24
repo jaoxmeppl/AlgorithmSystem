@@ -181,9 +181,9 @@ final class StructureTasks {
         }
 
         @Override
-        public long countOperations() {
+        public long countOperations(StopSignal stop) {
             long[] counter = {0};
-            fill(container(structure, counter), data, null);
+            fill(container(structure, counter), data, stop);
             return counter[0];
         }
     }
@@ -215,12 +215,12 @@ final class StructureTasks {
         }
 
         @Override
-        public long countOperations() {
+        public long countOperations(StopSignal stop) {
             long[] counter = {0};
             Container container = container(structure, counter);
-            fill(container, data, null);
+            fill(container, data, stop);
             counter[0] = 0; // building is not part of the operation
-            useAll(container, arguments, null);
+            useAll(container, arguments, stop);
             return counter[0];
         }
     }
